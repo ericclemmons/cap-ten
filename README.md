@@ -84,3 +84,7 @@ The app is a pure state machine tested against a simulated cap: recorded real co
 whose failures are cut down to the shortest story. [NOTES.md](NOTES.md) has the design and the Bluetooth protocol.
 
 **Never send the cap its firmware-update command.** An interrupted update could brick it. Cap Ten has no code that does.
+
+## License
+
+[MIT](LICENSE). REVIAN and PhotonMD are names of their respective owners and are not covered by it.
