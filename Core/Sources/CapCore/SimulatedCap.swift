@@ -1,7 +1,7 @@
 import Foundation
 
-/// A stand-in for the real cap, used by the tests and the app's demo mode. It models what Revian's
-/// app expects from the cap; it has not been compared with the real firmware.
+/// A stand-in for the real cap, used by the tests and the app's demo mode. It behaves the
+/// way firmware 71 did on a real cap; NOTES.md lists what has been seen and what hasn't.
 public final class SimulatedCap {
     public private(set) var running = false
     public private(set) var remaining = 0

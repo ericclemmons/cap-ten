@@ -40,6 +40,8 @@ Cap Ten only counts a session on the phone that started it. An old record is cle
 ## Install on a Mac
 
 ```sh
+brew tap ericclemmons/tap
+brew trust --cask ericclemmons/tap/cap-ten   # newer Homebrew asks for this on personal taps
 brew install --cask ericclemmons/tap/cap-ten
 ```
 
