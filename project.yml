@@ -1,0 +1,68 @@
+name: CapTen
+options:
+  bundleIdPrefix: ${CAPTEN_ID}
+  deploymentTarget: { iOS: "17.0", macOS: "14.0" }
+packages:
+  CapCore: { path: Core }
+targets:
+  CapTen:
+    type: application
+    platform: iOS
+    sources: [App, Shared]
+    dependencies: [{ package: CapCore }, { target: CapTenWidget }]
+    entitlements:
+      path: App/CapTen.entitlements
+      properties: { com.apple.security.application-groups: ["group.${CAPTEN_ID}"] }
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: ${CAPTEN_ID}
+        PRODUCT_NAME: Cap Ten
+        DEVELOPMENT_TEAM: ${CAPTEN_TEAM}
+        CODE_SIGN_STYLE: Automatic
+        SWIFT_VERSION: "5.0"
+        MARKETING_VERSION: "${CAPTEN_VERSION}"
+        CURRENT_PROJECT_VERSION: "1"
+        TARGETED_DEVICE_FAMILY: "1"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDisplayName: Cap Ten
+        CapTenGroup: "group.${CAPTEN_ID}"
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        NSBluetoothAlwaysUsageDescription: Cap Ten uses Bluetooth to find your cap and run your 10-minute session.
+        UIBackgroundModes: [bluetooth-central]
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        ITSAppUsesNonExemptEncryption: false
+        CFBundleURLTypes: [{ CFBundleURLName: "${CAPTEN_ID}", CFBundleURLSchemes: [capten] }]
+  CapTenWidget:
+    type: app-extension
+    platform: iOS
+    sources: [Widget, Shared]
+    dependencies: [{ package: CapCore }]
+    entitlements:
+      path: Widget/CapTenWidget.entitlements
+      properties: { com.apple.security.application-groups: ["group.${CAPTEN_ID}"] }
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: ${CAPTEN_ID}.widget
+        DEVELOPMENT_TEAM: ${CAPTEN_TEAM}
+        CODE_SIGN_STYLE: Automatic
+        SWIFT_VERSION: "5.0"
+        MARKETING_VERSION: "${CAPTEN_VERSION}"
+        CURRENT_PROJECT_VERSION: "1"
+        TARGETED_DEVICE_FAMILY: "1"
+    info:
+      path: Widget/Info.plist
+      properties:
+        CFBundleDisplayName: Cap Ten
+        CapTenGroup: "group.${CAPTEN_ID}"
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        NSExtension: { NSExtensionPointIdentifier: com.apple.widgetkit-extension }
+schemes:
+  CapTen:
+    build: { targets: { CapTen: all } }
+    run: { config: Debug }

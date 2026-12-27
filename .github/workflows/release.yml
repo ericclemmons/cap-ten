@@ -1,0 +1,67 @@
+name: Release
+on:
+  workflow_dispatch:
+    inputs:
+      tag: { description: Existing tag to release, required: true, type: string }
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: macos-26
+    env:
+      CAPTEN_TEAM: D3TJHQZD9N
+      CAPTEN_ID: com.ericclemmons.capten
+      TAG: ${{ inputs.tag }}
+    steps:
+      - uses: actions/checkout@v5
+        with: { ref: "${{ inputs.tag }}" }
+      - name: Test
+        run: cd Core && DAYS=5000 swift test -c release -Xswiftc -enable-testing
+      - name: Import signing certificate
+        env:
+          CERTIFICATE_P12: ${{ secrets.CERTIFICATE_P12 }}
+          CERTIFICATE_PASSWORD: ${{ secrets.CERTIFICATE_PASSWORD }}
+        run: |
+          PASS="$(openssl rand -base64 32)"
+          echo "$CERTIFICATE_P12" | base64 --decode > "$RUNNER_TEMP/cert.p12"
+          security create-keychain -p "$PASS" build.keychain
+          security set-keychain-settings build.keychain
+          security unlock-keychain -p "$PASS" build.keychain
+          security import "$RUNNER_TEMP/cert.p12" -k build.keychain -P "$CERTIFICATE_PASSWORD" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$PASS" build.keychain >/dev/null
+          security list-keychains -d user -s build.keychain $(security list-keychains -d user | tr -d '"')
+          rm "$RUNNER_TEMP/cert.p12"
+      - name: Build signed Mac app
+        run: CODESIGN_IDENTITY="Developer ID Application" tools/build-mac.sh
+      - name: Notarize
+        env:
+          NOTARY_KEY_ID: ${{ secrets.NOTARY_KEY_ID }}
+          NOTARY_ISSUER_ID: ${{ secrets.NOTARY_ISSUER_ID }}
+          NOTARY_KEY_P8: ${{ secrets.NOTARY_KEY_P8 }}
+        run: |
+          KEY="$RUNNER_TEMP/notary.p8"; echo "$NOTARY_KEY_P8" | base64 --decode > "$KEY"
+          ditto -c -k --keepParent "build/mac/Cap Ten.app" notarize.zip
+          xcrun notarytool submit notarize.zip --key "$KEY" --key-id "$NOTARY_KEY_ID" --issuer "$NOTARY_ISSUER_ID" --wait
+          rm "$KEY"
+          xcrun stapler staple "build/mac/Cap Ten.app"
+          ditto -c -k --keepParent "build/mac/Cap Ten.app" Cap-Ten-Mac.zip
+      - name: Build unsigned iPhone app
+        run: brew install --quiet xcodegen && tools/build-ipa.sh && mv build/Cap-Ten-unsigned.ipa .
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$TAG" Cap-Ten-Mac.zip Cap-Ten-unsigned.ipa --title "$TAG" --generate-notes
+      - name: Update Homebrew tap
+        env:
+          TAP_TOKEN: ${{ secrets.TAP_TOKEN }}
+        run: |
+          [ -n "$TAP_TOKEN" ] || { echo "No TAP_TOKEN, skipping"; exit 0; }
+          SHA="$(shasum -a 256 Cap-Ten-Mac.zip | awk '{print $1}')"
+          git clone -q "https://x-access-token:${TAP_TOKEN}@github.com/ericclemmons/homebrew-tap.git" tap && cd tap
+          sed -i '' -e "s/^  version .*/  version \"${TAG#v}\"/" -e "s/^  sha256 .*/  sha256 \"$SHA\"/" Casks/cap-ten.rb
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git commit -am "Update cap-ten to ${TAG#v}" && git push
+      - name: Clean up keychain
+        if: always()
+        run: security delete-keychain build.keychain || true

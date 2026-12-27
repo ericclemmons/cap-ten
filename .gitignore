@@ -1,0 +1,9 @@
+build/
+dist/
+.build/
+CapTen.xcodeproj/
+App/Info.plist
+Widget/Info.plist
+*.entitlements
+.DS_Store
+xcuserdata/

@@ -1,0 +1,19 @@
+name: CI
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-26
+    env: { CAPTEN_TEAM: D3TJHQZD9N, CAPTEN_ID: com.ericclemmons.capten }
+    steps:
+      - uses: actions/checkout@v5
+      - name: Test, including 5,000 random days
+        run: cd Core && DAYS=5000 swift test -c release -Xswiftc -enable-testing
+      - name: Build Mac app
+        run: tools/build-mac.sh
+      - name: Build iPhone app
+        run: brew install --quiet xcodegen && tools/build-ipa.sh
